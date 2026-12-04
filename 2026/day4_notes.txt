@@ -1,0 +1,83 @@
+rgbrgbrgbr
+ gbrgbrgbr
+  brgbrgbr
+   rgbrgbr
+    gbrgbr
+     brgbr
+      rgbr
+       gbr
+        br
+
+rgbrgbrgbr
+r b g r b
+ g r b g r
+  b g r b
+   r b g r
+    g r b
+     b g r
+      r b 
+       g r
+        b
+         r
+r  r  r  r
+ g  g  g  
+  b  b  b
+   r  r  r
+    g  g
+     b  b
+      r  r
+       g
+        b
+         r
+
+rgbrgbrgbr (10) => 3
+ml = 1
+ sp = 0
+ r g b r g b r g b r => False
+ml = 2
+ sp = 0
+ r b g r b => False
+ sp = 1
+ g r b g r => False
+ml = 3
+ sp = 0
+ r r r r => True
+ sp = 1
+ g g g => True
+ sp = 2
+ b b b  => True
+ANS: 3
+
+o??v???y (8) => 5
+ml = 1
+ sp = 0
+ o ? ? v ? ? ? y => False
+ml = 2
+ sp = 0
+ o ? ? ? => True
+ sp = 1
+ ? v ? y => False
+ml = 3
+ sp = 0
+ o v ? => False
+ sp = 1
+ ? ? y => True
+ml = 4
+ sp = 0
+ o ? => True
+ sp = 1
+ ? ? => True
+ sp = 2
+ ? ? => True
+ sp = 3 
+ v y => False
+ml = 5
+ sp = 0
+ o ? => True
+ sp = 1
+ ? ? => True
+ sp = 2
+ ? y => True
+
+
+
