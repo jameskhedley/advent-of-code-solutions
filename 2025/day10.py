@@ -33,7 +33,6 @@ def mutate(state, move):
             new_state[light] = True
     return tuple(new_state)
 
-#ex=True
 def part1():
     ans = 0
     if ex:
@@ -51,7 +50,18 @@ def part1():
         ans+=res
     print("part 1 answer: %s" % ans)
 
-part1()
+def part1():
+    ans = 0
+    if ex:
+        h0 = open('day10_ex.txt')
+    else:
+        h0 = open('day10.txt')
+    for idx, line in enumerate(h0.readlines()):
+        print(idx)
+        
+#ex = True
+#part1()
+part2()
 
 def score(x,y):
     return sum([abs(x[0]-y[0]), abs(x[1]-y[1]), abs(x[2]-y[2])])

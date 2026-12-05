@@ -8,6 +8,7 @@ ddd: hub
 hub: fff
 eee: dac
 dac: fff
-fff: ggg hhh
+fff: ggg hhh sad
+sad: out
 ggg: out
 hhh: out
