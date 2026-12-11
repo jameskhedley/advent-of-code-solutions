@@ -2,8 +2,6 @@ from copy import deepcopy
 from collections import deque
 
 print_times = {'|':2, '-':3, 'F':5, '7':7, 'L':11, 'J':13}
-#obstruct, dmg = "#","."
-#dirs = ('up', 'down', 'left', 'right')
 UP, DOWN, LEFT, RIGHT = 1, 2, 4, 8
 DIRS = [
     (-1, 0, UP, DOWN),  # (dr, dc, my_dir, opposite_dir)
@@ -18,6 +16,18 @@ PIECES = {
     "F": DOWN | RIGHT,
     "J": UP | LEFT,
     "7": DOWN | LEFT,
+}
+UP2 = (0,-1)
+DOWN2 = (0,1)
+LEFT2 = (-1,0)
+RIGHT2 = (1,0)
+PIECES2 = {
+    "|": (UP2, DOWN2),
+    "-": (LEFT2, RIGHT2),
+    "L": (UP2, RIGHT2),
+    "F": (DOWN2, RIGHT2),
+    "J": (UP2, LEFT2),
+    "7": (DOWN2, LEFT2),
 }
 
 tiny = """
@@ -140,19 +150,32 @@ def count_obstructions(grid):
                     obs.append((x,y))
     return len(obs)
 
-def detect_closed_loops(grid):
-    UP2 = (0,-1)
-    DOWN2 = (0,1)
-    LEFT2 = (-1,0)
-    RIGHT2 = (1,0)
-    PIECES2 = {
-        "|": (UP2, DOWN2),
-        "-": (LEFT2, RIGHT2),
-        "L": (UP2, RIGHT2),
-        "F": (DOWN2, RIGHT2),
-        "J": (UP2, LEFT2),
-        "7": (DOWN2, LEFT2),
-    }
+def would_close_loop(grid, piece, pos): #any closed loop smaller than grid size - obstructions is bad
+    full_len = len(grid)*len(grid[0]) - count_obstructions(grid)
+    x,y = pos
+    grid[y][x] = piece
+    dirs = PIECES2[grid[y][x]]
+    exits = []
+    for dir in dirs:
+        nx, ny = x + dir[0], y + dir[1]
+        if (nx < len(grid[0]) and nx >= 0) and (ny < len(grid) and ny >= 0) and grid[ny][nx] != ".":
+            exits.append((nx,ny))
+
+    visited = set([pos])
+    qq = deque([pos])
+    while qq:
+        cx, cy = qq.pop()
+        if grid[cy][cx] == '.':
+            return False # open end
+        for dir in PIECES2[grid[cy][cx]]:
+            nx, ny = cx + dir[0], cy + dir[1]
+            if (nx < len(grid[0]) and nx >= 0) and (ny < len(grid) and ny >= 0) and grid[ny][nx] != "#":
+                if (nx, ny) not in visited:
+                    visited.add((nx, ny))
+                    qq.append((nx, ny))
+    return len(visited) < full_len
+
+def validate_loop(grid): #slowest part, could be sped up
     plen = 0
     full_len = len(grid)*len(grid[0]) - count_obstructions(grid)
     seen = set()
@@ -167,46 +190,63 @@ def detect_closed_loops(grid):
                 dirs = PIECES2[cell]
                 for dir in dirs:
                     nx, ny = x + dir[0], y + dir[1]
-                    #if not (0 <= nx < len(grid) and 0 <= ny < len(grid[0])) or grid[nx][ny] == "#":
                     if (nx < len(grid[0]) and nx >= 0) and (ny < len(grid) and ny >= 0) and grid[ny][nx] != "#":
-                    #seen.add((nr,nc))
                         if (nx,ny) in seen:
                             continue
                         plen += 1
                         qq.append((nx,ny))
-    return plen < full_len
+    return plen == full_len
 
 def empty_cells(grid):
-    cells = []
+    zeros, ones, twos = [],[],[]
     for y,row in enumerate(grid):
         for x, cell in enumerate(row):
                 if cell == '.': 
                     matches = cell_possibles(grid, cell, y, x)
-                    if matches:
-                        cells.append((x,y))
-    return cells
+                    if len(matches) == 0:
+                        zeros.append((x,y))
+                        return zeros, [], []
+                    elif len(matches) == 1:
+                        ones.append((x,y))
+                    elif len(matches) == 2:
+                        twos.append((x,y))
+    return zeros, ones, twos
 
 def complete_grid(g):
     grid = deepcopy(g)
-    ec = empty_cells(grid)
-    print(len(ec))
-    for (x,y) in empty_cells(grid):
+    zeros, ones, twos = empty_cells(grid)
+    if zeros:
+        return False
+    while ones:
+        x,y = ones.pop()
+        
         cell = grid[y][x]
         matches = cell_possibles(grid, cell, y, x)
-        if not matches: #dead end
-            return None
-        elif len(matches) == 1:
-            grid[y][x] = matches[0]
-        elif len(matches) == 2:
-            for match in matches:
-                try_grid = deepcopy(grid)
-                try_grid[y][x] = match
-                try_grid = complete_grid(try_grid)
-                if try_grid:
-                    if not empty_cells(try_grid):
-                        if not detect_closed_loops(try_grid):
-                            return try_grid #assuming only one completed grid possible
-            return None #neither completes
+        if matches:
+            match = matches[0]
+            if not would_close_loop(grid, match, (x,y)):
+                grid[y][x] = match
+                zeros, ones, twos = empty_cells(grid)
+            else:
+                return None
+    zeros, ones, twos = empty_cells(grid)
+    if zeros:
+        return False
+    while twos:
+        x,y = twos.pop(0)
+        cell = grid[y][x]
+        matches = cell_possibles(grid, cell, y, x)
+        for match in matches:
+            try_grid = deepcopy(grid)
+            try_grid[y][x] = match
+            try_grid = complete_grid(try_grid)
+            #zeros, ones, twos = empty_cells(try_grid)
+            if try_grid:
+                z,o,t = empty_cells(try_grid)
+                if not o and not t and not z:
+                    if validate_loop(try_grid):
+                        return try_grid #assuming only one completed grid possible
+        return None #neither completes
     return grid
 
 completed0 = """
@@ -218,12 +258,18 @@ FJ|L7|
 L-J#LJ
 """
 
-# grid2 = parse_grid(broken_test)
-# fixed2 = fix_grid(grid2)
-# print_grid(fixed2)
+loop_detect_test = """
+F-7#F7
+L.J...
+F..JF.
+L..7..
+F.....
+L-J#LJ
+"""
+
 
 test=False
-#test=True
+test=True
 if test:
     grid0 = parse_grid(tiny)
     assert(calc_cost(grid0)==50104)
@@ -233,10 +279,14 @@ if test:
     fixed2 = fix_grid(grid2)
     assert(calc_cost(fixed2)==1853455)
     grid4 = parse_grid(completed0)
-    assert(detect_closed_loops(grid4)==False)
+    assert(validate_loop(grid4)==True)
     grid1 = parse_grid(broken_small)
     fixed1 = fix_grid(grid1)
     complete1 = complete_grid(fixed1)
+
+    grid5 = parse_grid(loop_detect_test)
+    assert(would_close_loop(grid5, "-", (1,1))==True)
+    assert(would_close_loop(grid5, "7", (1,1))==False)
 
     grid4 = parse_grid(broken_test)
     fixed2 = fix_grid(grid4)
@@ -262,5 +312,5 @@ def part2():
     cost = calc_cost(completed)
     print("part 2: %d" % cost)
 
-#part1()
+part1()
 part2()
