@@ -130,7 +130,6 @@ def fix_grid(g):
                 if len(matches) == 1:
                     grid[y][x] = matches[0]
         diff = calc_cost(grid) - calc_cost(old_grid)
-    print(loops)
     return grid
 
 def count_obstructions(grid):
@@ -162,9 +161,6 @@ def detect_closed_loops(grid):
             qq = deque([(0,0),])
             while qq:
                 x,y = qq.pop()
-                print((x,y))
-                if (x,y) == (4,3):
-                    print('break')
                 seen.add((x,y))
                 cell = grid[y][x]
                 if cell == '.': continue
@@ -180,8 +176,6 @@ def detect_closed_loops(grid):
                         qq.append((nx,ny))
     return plen < full_len
 
-#def grid_is_full(grid):
-
 def empty_cells(grid):
     cells = []
     for y,row in enumerate(grid):
@@ -195,6 +189,7 @@ def empty_cells(grid):
 def complete_grid(g):
     grid = deepcopy(g)
     ec = empty_cells(grid)
+    print(len(ec))
     for (x,y) in empty_cells(grid):
         cell = grid[y][x]
         matches = cell_possibles(grid, cell, y, x)
@@ -210,9 +205,8 @@ def complete_grid(g):
                 if try_grid:
                     if not empty_cells(try_grid):
                         if not detect_closed_loops(try_grid):
-                            grid = try_grid
-                            break #assuming only one completed grid possible
-                return None #neither completes
+                            return try_grid #assuming only one completed grid possible
+            return None #neither completes
     return grid
 
 completed0 = """
@@ -224,30 +218,31 @@ FJ|L7|
 L-J#LJ
 """
 
-#grid4 = parse_grid(completed0)
-#plen = detect_closed_loops(grid4)
-#rint(plen)
-
-grid1 = parse_grid(broken_small)
-fixed1 = fix_grid(grid1)
-complete = complete_grid(fixed1)
-print_grid(complete)
-
 # grid2 = parse_grid(broken_test)
 # fixed2 = fix_grid(grid2)
 # print_grid(fixed2)
 
 test=False
-test=True
+#test=True
 if test:
     grid0 = parse_grid(tiny)
     assert(calc_cost(grid0)==50104)
-    print("tests passed")
     grid3 = parse_grid(fixed_test)
     assert(calc_cost(grid3)==1853455)
     grid2 = parse_grid(broken_test)
     fixed2 = fix_grid(grid2)
     assert(calc_cost(fixed2)==1853455)
+    grid4 = parse_grid(completed0)
+    assert(detect_closed_loops(grid4)==False)
+    grid1 = parse_grid(broken_small)
+    fixed1 = fix_grid(grid1)
+    complete1 = complete_grid(fixed1)
+
+    grid4 = parse_grid(broken_test)
+    fixed2 = fix_grid(grid4)
+    complete2 = complete_grid(fixed2)
+    assert(calc_cost(complete2)==2663193)
+
     print("tests passed")
 
 def part1():
@@ -258,4 +253,14 @@ def part1():
     cost = calc_cost(fixed)
     print("part 1: %d" % cost)
 
+def part2():
+    with open('day9_data.txt') as h0:
+        lines = h0.readlines()
+    grid = parse_grid_from_file(lines)
+    fixed = fix_grid(grid)
+    completed = complete_grid(fixed)
+    cost = calc_cost(completed)
+    print("part 2: %d" % cost)
+
 #part1()
+part2()
