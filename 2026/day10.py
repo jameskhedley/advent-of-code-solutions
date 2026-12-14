@@ -108,7 +108,7 @@ def calc(g, start_char, end_char, stop_at_end=True):
                 poses[(x,y)] = nscore + 1
             min_score = min(min_score, nscore)
         ans = ans + min_score + 1
-    print_grid(grid)
+    #print_grid(grid)
     return(ans, poses, grid)
 
 def search_dead_ends(g, end_char):
@@ -161,18 +161,25 @@ def calc_fgh(fw_grid, rev_grid, node):
     for pos in node['pos']:
         g += int(fw_grid[pos[1]][pos[0]])
         h += int(rev_grid[pos[1]][pos[0]])
+        #h = max(h, int(rev_grid[pos[1]][pos[0]]))
     f = g+h
     return f,g,h
+
+def get_path(current_node):
+    path = []
+    current = current_node
+    while current is not None:
+        path.append(current['last_dir'])
+        current = current['parent']
+    return ''.join(path[::-1][1:]) # Return reversed path
 
 from line_profiler import profile
 @profile
 def astar(fw_grid, rev_grid, sposes, eposes):
     def new_node(parent, pos):
-        #cell = {'parent': parent, 'pos': pos, 'f': float('inf'), 'g': float('inf'), 'h':0}
-        node = {'parent': parent, 'pos': pos, 'f': 0, 'g': 0, 'h':0}
+        node = {'parent': parent, 'pos': pos, 'f': 0, 'g': 0, 'h':0, 'last_dir': None}
         return node
     
-    #qq = heapq.heapify([])
     start_node = new_node(None, sposes)
     start_node['g'] = start_node['h'] = start_node['f'] = 0
     end_node = new_node(None, eposes)
@@ -180,8 +187,9 @@ def astar(fw_grid, rev_grid, sposes, eposes):
 
     # Initialize both open and closed list
     open_list = []
-    closed_list = []
+    closed_list = set()
     open_list.append(start_node)
+    #heapq.heappush(open_list, start_node)
     while len(open_list) > 0:
         current_node = open_list[0]
         current_index = 0
@@ -191,20 +199,16 @@ def astar(fw_grid, rev_grid, sposes, eposes):
                 current_index = index
         # Pop current off open list, add to closed list
         open_list.pop(current_index)
-        closed_list.append(current_node)
+        closed_list.add(tuple(current_node['pos']))
 
         #print(current_node['pos'])
+        print(get_path(current_node))
         # Found the goal
         if current_node['pos'] == end_node['pos']:
-            path = []
-            current = current_node
-            while current is not None:
-                path.append(current['pos'])
-                current = current['parent']
-            return path[::-1] # Return reversed path
-
+            found = get_path(current_node)
+            return found
         children = []
-        for new_position in [(0, -1), (0, 1), (-1, 0), (1, 0)]: # Adjacent squares
+        for new_position, code in [((0, -1),'U'), ((0, 1),'D'), ((-1, 0), 'L'), ((1, 0),'R')]: # Adjacent squares
             # Get node position
             node_position = move_triple_pos(current_node['pos'], new_position)
             # Make sure walkable terrain
@@ -222,19 +226,13 @@ def astar(fw_grid, rev_grid, sposes, eposes):
                 continue
             # Create new node
             nnode = new_node(current_node, after_pos)
+            nnode['last_dir'] = code
             # Append
             children.append(nnode)
 
         # Loop through children
         for child in children:
-
-            # Child is on the closed list
-            closed = False
-            for closed_child in closed_list:
-                if child['pos'] == closed_child['pos']:
-                    closed = True
-            if closed:
-                continue
+            if tuple(child['pos']) in closed_list: continue
 
             # Create the f, g, and h values - calc combined for all three moves
             child['f'], child['g'], child['h'] = calc_fgh(fw_grid, rev_grid, child)
@@ -258,13 +256,17 @@ def part1():
     print(ans)
 
 def part2():
-    for amap in maps[0:1]:
+    #for amap in maps[0:1]:
+    for amap in maps[1:2]:
+    #for amap in maps:
         _, _, fw_grid = calc(amap, '@', 'S', stop_at_end=False)
         _, _ , rev_grid = calc(amap, 'S', '@')
         sposes = search_grid_for_char(amap, '@')
         eposes = search_grid_for_char(amap, 'S')
         path = astar(fw_grid, rev_grid, sposes, eposes)
-        print(len(path)-1)
+        #print(''.join(path[1:]))
+        print(path)
+        print(len(path))
 
 #part1()
 part2()
